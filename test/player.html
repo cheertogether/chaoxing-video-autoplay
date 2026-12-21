@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>模拟播放器</title>
+  <style>
+    body { margin: 0; background: #111; color: #fff; font-family: sans-serif; }
+    .wrap { position: relative; width: 420px; height: 200px; background: #000; }
+    video { width: 100%; height: 100%; display: block; }
+    .vjs-big-play-button {
+      position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+      padding: 8px 16px; cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <video id="v" width="420" height="200"></video>
+    <button class="vjs-big-play-button">▶ 播放</button>
+  </div>
+  <script>
+    // 用一个“假 video”代替真实媒体：保留 <video> 元素与脚本需要的属性/方法，
+    // 仅用定时器推进 currentTime，方便在没有视频素材的环境下测试连播逻辑。
+    (function () {
+      var params = new URLSearchParams(location.search);
+      var DUR = Number(params.get('dur') || 1.2);
+      var v = document.getElementById('v');
+      var cur = 0, paused = true, ended = false, timer = null, last = 0;
+
+      Object.defineProperty(v, 'duration', { get: function () { return DUR; }, configurable: true });
+      Object.defineProperty(v, 'currentTime', {
+        get: function () { return cur; },
+        set: function (x) { cur = Number(x) || 0; },
+        configurable: true
+      });
+      Object.defineProperty(v, 'paused', { get: function () { return paused; }, configurable: true });
+      Object.defineProperty(v, 'ended', { get: function () { return ended; }, configurable: true });
+      Object.defineProperty(v, 'readyState', { get: function () { return 4; }, configurable: true });
+
+      v.play = function () {
+        if (ended) { cur = 0; ended = false; }
+        paused = false;
+        last = performance.now();
+        if (!timer) timer = setInterval(step, 80);
+        return Promise.resolve();
+      };
+
+      function step() {
+        var now = performance.now();
+        var dt = (now - last) / 1000;
+        last = now;
+        if (paused) return;
+        cur += dt * (v.playbackRate || 1);
+        if (cur >= DUR) {
+          cur = DUR;
+          paused = true;
+          ended = true;
+          clearInterval(timer);
+          timer = null;
+        }
+      }
+
+      document.querySelector('.vjs-big-play-button').addEventListener('click', function () { v.play(); });
+      v.muted = true;
+      window.__player = v;
+    })();
+  </script>
+</body>
+</html>
