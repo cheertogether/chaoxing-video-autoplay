@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>模拟章节内容</title>
+  <style>
+    body { margin: 0; padding: 8px; font-family: "Microsoft YaHei", sans-serif; background: #fff; }
+    .ans-attach-ct { position: relative; margin: 12px 0; padding: 8px; border: 1px dashed #bbb; }
+    .ans-job-finished { background: #e8f8ee; }
+    .ans-job-icon { font-size: 12px; color: #888; margin-bottom: 4px; }
+  </style>
+</head>
+<body>
+  <div id="pageDiv" class="ans-cc"></div>
+  <script>
+    (function () {
+      var cid = new URLSearchParams(location.search).get('chapterId') || '1';
+      var pageDiv = document.getElementById('pageDiv');
+      var vids = cid === '1'
+        ? [{ id: 'c1v1', dur: 1.2 }, { id: 'c1v2', dur: 1.2 }]
+        : [{ id: 'c2v1', dur: 1.2 }, { id: 'c2v2', dur: 1.2 }];
+
+      vids.forEach(function (v, idx) {
+        // 中间插一个文档任务点，验证脚本只处理视频
+        if (idx === 1) {
+          var docBlock = document.createElement('div');
+          docBlock.className = 'ans-attach-ct';
+          docBlock.innerHTML = '<div class="ans-job-icon">文档任务点</div>' +
+            '<iframe class="ans-attach-online insertdoc-online-pdf"></iframe>';
+          pageDiv.appendChild(docBlock);
+        }
+
+        var block = document.createElement('div');
+        block.className = 'ans-attach-ct videoContainer';
+        block.innerHTML = '<div class="ans-job-icon ans-job-video">视频任务点</div>' +
+          '<iframe class="ans-attach-online ans-insertvideo-online" style="width:420px;height:200px;border:0"></iframe>';
+        pageDiv.appendChild(block);
+
+        var ifr = block.querySelector('iframe');
+        ifr.src = 'player.html?id=' + v.id + '&dur=' + v.dur + '&chapterId=' + cid;
+      });
+
+      // 模拟平台：播放器 ended 后把任务点标记为完成
+      setInterval(function () {
+        document.querySelectorAll('.ans-attach-ct.videoContainer').forEach(function (block) {
+          if (block.classList.contains('ans-job-finished')) return;
+          var ifr = block.querySelector('iframe');
+          try {
+            var w = ifr.contentWindow;
+            if (w && w.__player && w.__player.ended) {
+              block.classList.add('ans-job-finished');
+              top.postMessage({ type: 'task-finished', chapterId: cid }, '*');
+            }
+          } catch (e) {}
+        });
+      }, 150);
+    })();
+  </script>
+</body>
+</html>
