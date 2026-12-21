@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>模拟学习通章节页</title>
+  <style>
+    body { margin: 0; font-family: "Microsoft YaHei", sans-serif; background: #f5f6f8; }
+    #catalog { padding: 10px; background: #fff; border-bottom: 1px solid #ddd; }
+    .posCatalog_select { padding: 4px 8px; }
+    .posCatalog_select.firstLayer { font-weight: 600; margin-top: 6px; }
+    .posCatalog_active { color: #1e6fff; }
+    #iframe { display: block; width: calc(100% - 20px); height: 70vh; margin: 10px; border: 1px solid #ccc; }
+  </style>
+</head>
+<body>
+  <div id="catalog">
+    <div class="posCatalog_select firstLayer" id="111">1 专题一</div>
+    <div class="posCatalog_select" id="cur1">
+      <span class="posCatalog_name">1.1 第一章</span>
+      <span class="pending">2个待完成任务点</span>
+    </div>
+    <div class="posCatalog_select firstLayer" id="222">2 专题二</div>
+    <div class="posCatalog_select" id="cur2">
+      <span class="posCatalog_name">2.1 第二章</span>
+      <span class="pending">2个待完成任务点</span>
+    </div>
+  </div>
+  <iframe id="iframe"></iframe>
+  <script>
+    (function () {
+      var cid = new URLSearchParams(location.search).get('chapterId') || '1';
+      document.querySelectorAll('.posCatalog_select').forEach(function (el) {
+        el.classList.toggle('posCatalog_active', el.id === 'cur' + cid);
+      });
+      document.getElementById('iframe').src = 'content.html?chapterId=' + cid;
+
+      // 模拟平台：内容页汇报任务点完成后，目录里的待完成数量减 1
+      window.addEventListener('message', function (ev) {
+        if (!ev.data || ev.data.type !== 'task-finished') return;
+        var el = document.getElementById('cur' + ev.data.chapterId);
+        if (!el) return;
+        var span = el.querySelector('.pending');
+        if (!span) return;
+        var m = (span.textContent || '').match(/(\d+)/);
+        if (m) {
+          var n = Math.max(0, Number(m[1]) - 1);
+          span.textContent = n + '个待完成任务点';
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
